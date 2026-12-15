@@ -1,0 +1,284 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}BlueKey RPMS{% endblock %} | Rental Property Management</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'img/logo.svg' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Primary Sidebar Navigation -->
+    <aside class="sidebar" id="app-sidebar" aria-label="Primary Navigation">
+      <div class="sidebar__brand">
+        <a href="{% url 'dashboard:home' %}" class="brand-link">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5z"/>
+            </svg>
+          </span>
+          <span>
+            BlueKey
+            <span class="brand-sub">Property OS</span>
+          </span>
+        </a>
+      </div>
+
+      <nav class="sidebar__nav">
+        <div>
+          <p class="nav-section__label">Portfolio</p>
+          <ul class="nav-list">
+            <li>
+              <a href="{% url 'dashboard:home' %}" class="nav-link {% block nav_dashboard %}{% endblock %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="9" rx="1"/>
+                  <rect x="14" y="3" width="7" height="5" rx="1"/>
+                  <rect x="14" y="12" width="7" height="9" rx="1"/>
+                  <rect x="3" y="16" width="7" height="5" rx="1"/>
+                </svg>
+                <span>Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'property:list' %}" class="nav-link {% block nav_properties %}{% endblock %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 21h18"/>
+                  <path d="M5 21V7l8-4v18"/>
+                  <path d="M19 21V11l-6-4"/>
+                  <path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/><path d="M9 18v.01"/>
+                </svg>
+                <span>Properties</span>
+                <span class="nav-badge tabular-nums">{{ property_count|default:"6" }}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'property:create' %}" class="nav-link {% block nav_property_create %}{% endblock %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 8v8"/><path d="M8 12h8"/>
+                </svg>
+                <span>Add Property</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <div>
+          <p class="nav-section__label">Operations</p>
+          <ul class="nav-list">
+            <li>
+              <a href="{% url 'dashboard:automations' %}" class="nav-link {% block nav_automations %}{% endblock %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                </svg>
+                <span>Automations</span>
+                <span class="nav-badge">4 Active</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'accounts:profile' %}" class="nav-link {% block nav_profile %}{% endblock %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M4 20a8 8 0 0 1 16 0"/>
+                </svg>
+                <span>Account Settings</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="sidebar__footer">
+        <div class="sidebar-automation-card">
+          <div class="sidebar-automation-card__title">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Auto-Rules Engine</span>
+          </div>
+          <p class="sidebar-automation-card__desc">
+            Rent reminders, late fees &amp; lease renewals run automatically.
+          </p>
+          <a href="{% url 'dashboard:automations' %}" class="btn btn--sm btn--soft btn--block">Manage Rules</a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button
+            type="button"
+            class="sidebar-toggle"
+            id="sidebar-toggle"
+            aria-label="Toggle navigation menu"
+            aria-controls="app-sidebar"
+            aria-expanded="false"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+
+          <div class="topbar-search" role="search">
+            <svg class="topbar-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+            </svg>
+            <input
+              type="search"
+              id="global-search"
+              class="topbar-search__input"
+              placeholder="Search properties, cities, or tenants..."
+              aria-label="Global property search"
+              data-properties-url="{% url 'property:list' %}"
+              autocomplete="off"
+            >
+            <kbd class="topbar-search__kbd">/</kbd>
+          </div>
+        </div>
+
+        <div class="topbar__right">
+          <a href="{% url 'property:create' %}" class="btn btn--primary btn--sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>New Property</span>
+          </a>
+
+          <!-- Notifications Dropdown -->
+          <div class="dropdown" data-dropdown>
+            <button
+              type="button"
+              class="btn-icon"
+              data-dropdown-toggle
+              aria-label="View automated alerts"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span class="notification-dot" aria-hidden="true"></span>
+            </button>
+            <div class="dropdown__menu" role="menu" aria-label="Automated notifications">
+              <div style="padding: 8px 12px; font-weight: 700; font-size: 13px; color: var(--slate-900);">
+                Automated Business Alerts
+              </div>
+              <div class="dropdown__divider"></div>
+              <a href="{% url 'dashboard:automations' %}" class="dropdown__item" role="menuitem">
+                <span><strong>Rent Reminder Sent:</strong> 3 tenants due in 3 days</span>
+              </a>
+              <a href="{% url 'property:list' %}" class="dropdown__item" role="menuitem">
+                <span><strong>Lease Expiring:</strong> Harbor View Loft in 24 days</span>
+              </a>
+              <a href="{% url 'dashboard:automations' %}" class="dropdown__item" role="menuitem">
+                <span><strong>Late Fee Rule:</strong> Grace period ends tomorrow</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- User Menu Dropdown -->
+          <div class="dropdown" data-dropdown>
+            <button
+              type="button"
+              class="user-chip"
+              data-dropdown-toggle
+              aria-expanded="false"
+              aria-label="Account menu"
+            >
+              <span class="avatar" aria-hidden="true">
+                {{ user.first_name|slice:":1"|default:"P" }}{{ user.last_name|slice:":1"|default:"M" }}
+              </span>
+              <span style="font-weight: 600; font-size: 13px; color: var(--slate-800);">
+                {{ user.get_full_name|default:user.username|default:"Property Manager" }}
+              </span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 9l6 6 6-6"/>
+              </svg>
+            </button>
+            <div class="dropdown__menu" role="menu" aria-label="User actions">
+              <a href="{% url 'accounts:profile' %}" class="dropdown__item" role="menuitem">Profile &amp; Preferences</a>
+              <a href="{% url 'dashboard:automations' %}" class="dropdown__item" role="menuitem">Automation Rules</a>
+              <div class="dropdown__divider"></div>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="dropdown__item" role="menuitem" style="color: var(--danger-600);">
+                  Sign Out
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-content" id="main-content" tabindex="-1">
+        <!-- Django Messages Container (auto-converted to toasts via JS) -->
+        {% if messages %}
+        <div class="django-messages" style="display: grid; gap: 10px; margin-bottom: 18px;" aria-live="polite">
+          {% for message in messages %}
+          <div class="alert alert--{% if message.tags == 'error' %}danger{% elif message.tags %}{{ message.tags }}{% else %}info{% endif %}" data-django-message="{{ message.tags|default:'info' }}">
+            <span>{{ message }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer">
+        <span>&copy; 2026 BlueKey Rental Property Management System</span>
+        <span>Built for streamlined portfolio oversight &amp; automated operations</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Global Accessible Delete Confirmation Modal -->
+  <div class="modal-backdrop" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" hidden>
+    <div class="modal">
+      <div class="modal__header">
+        <div>
+          <h2 class="modal__title" id="delete-modal-title">Delete Property?</h2>
+        </div>
+        <button type="button" class="btn-icon" data-modal-close aria-label="Close modal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal__body">
+        <p>
+          Are you sure you want to delete <strong id="delete-modal-target">this property</strong>?
+          This will permanently remove its unit records, lease schedules, and property automation rules.
+        </p>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--secondary" data-modal-close>Cancel</button>
+        <form method="post" id="delete-modal-form" action="">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--danger" id="delete-modal-confirm">Yes, Delete Property</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Toast Container -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <script defer src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

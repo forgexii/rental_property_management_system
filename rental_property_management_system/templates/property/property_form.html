@@ -1,0 +1,283 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if property or is_edit %}Edit {{ property.name|default:"Property" }}{% else %}Add Property{% endif %}{% endblock %}
+{% block nav_property_create %}{% if not property and not is_edit %}is-active{% endif %}{% endblock %}
+{% block nav_properties %}{% if property or is_edit %}is-active{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{% url 'dashboard:home' %}">Dashboard</a>
+      <span aria-hidden="true">/</span>
+      <a href="{% url 'property:list' %}">Properties</a>
+      <span aria-hidden="true">/</span>
+      <span>{% if property or is_edit %}Update Property{% else %}New Property{% endif %}</span>
+    </nav>
+    <h1 class="page-title">{% if property or is_edit %}Update Property Details{% else %}Add a New Property{% endif %}</h1>
+    <p class="page-subtitle">Enter property details, financial terms, and automated oversight rules.</p>
+  </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="js-validate-form" id="property-form" novalidate>
+  {% csrf_token %}
+  <div class="form-split">
+    <div style="display: grid; gap: 20px;">
+      <!-- Section 1: Core Property Details -->
+      <section class="card">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">1. Property Identity &amp; Location</h2>
+            <p class="card__subtitle">Basic details displayed across your portfolio</p>
+          </div>
+        </div>
+        <div class="card__body">
+          <div class="form-grid">
+            <div class="form-field form-field--full">
+              <label class="form-label" for="id_name">Property Name <span class="required">*</span></label>
+              <input
+                type="text"
+                name="name"
+                id="id_name"
+                class="form-control js-live-summary"
+                placeholder="e.g., Azure Crest Apartments"
+                value="{{ property.name|default:'' }}"
+                required
+              >
+              <span class="form-error">Please provide a property name.</span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="id_property_type">Property Type <span class="required">*</span></label>
+              <select name="property_type" id="id_property_type" class="form-select js-live-summary" required>
+                <option value="apartment" {% if property.property_type == 'apartment' %}selected{% endif %}>Apartment</option>
+                <option value="house" {% if property.property_type == 'house' %}selected{% endif %}>Single-Family House</option>
+                <option value="townhome" {% if property.property_type == 'townhome' %}selected{% endif %}>Townhome</option>
+                <option value="commercial" {% if property.property_type == 'commercial' %}selected{% endif %}>Commercial</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="id_status">Occupancy Status <span class="required">*</span></label>
+              <select name="status" id="id_status" class="form-select js-live-summary" required>
+                <option value="occupied" {% if property.status == 'occupied' %}selected{% endif %}>Occupied</option>
+                <option value="vacant" {% if property.status == 'vacant' %}selected{% endif %}>Vacant</option>
+                <option value="maintenance" {% if property.status == 'maintenance' %}selected{% endif %}>Maintenance</option>
+              </select>
+            </div>
+
+            <div class="form-field form-field--full">
+              <label class="form-label" for="id_address">Street Address &amp; City <span class="required">*</span></label>
+              <input
+                type="text"
+                name="address"
+                id="id_address"
+                class="form-control js-live-summary"
+                placeholder="412 Lakeview Blvd, Seattle, WA 98109"
+                value="{{ property.address|default:'' }}"
+                required
+              >
+              <span class="form-error">Please enter the street address.</span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="id_units">Number of Units <span class="required">*</span></label>
+              <input
+                type="number"
+                name="units"
+                id="id_units"
+                class="form-control js-live-summary"
+                min="1"
+                value="{{ property.units|default:'1' }}"
+                required
+              >
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="id_square_feet">Area (sq ft)</label>
+              <input
+                type="number"
+                name="square_feet"
+                id="id_square_feet"
+                class="form-control"
+                min="100"
+                placeholder="1450"
+                value="{{ property.square_feet|default:'' }}"
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Financials & Lease -->
+      <section class="card">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">2. Financials &amp; Lease Schedule</h2>
+            <p class="card__subtitle">Used to automate rent reminders, yields, and renewal alerts</p>
+          </div>
+        </div>
+        <div class="card__body">
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label" for="id_monthly_rent">Monthly Rent ($) <span class="required">*</span></label>
+              <div class="input-group input-group--prefix">
+                <span class="input-group__prefix">$</span>
+                <input
+                  type="number"
+                  name="monthly_rent"
+                  id="id_monthly_rent"
+                  class="form-control js-live-summary"
+                  min="1"
+                  step="0.01"
+                  placeholder="2400.00"
+                  value="{{ property.monthly_rent|default:'' }}"
+                  required
+                >
+              </div>
+              <span class="form-error">Enter a valid monthly rent amount.</span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="id_security_deposit">Security Deposit ($)</label>
+              <div class="input-group input-group--prefix">
+                <span class="input-group__prefix">$</span>
+                <input
+                  type="number"
+                  name="security_deposit"
+                  id="id_security_deposit"
+                  class="form-control"
+                  min="0"
+                  step="0.01"
+                  placeholder="2400.00"
+                  value="{{ property.security_deposit|default:'' }}"
+                >
+              </div>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="id_tenant_name">Primary Tenant Name</label>
+              <input
+                type="text"
+                name="tenant_name"
+                id="id_tenant_name"
+                class="form-control"
+                placeholder="Optional if currently vacant"
+                value="{{ property.tenant_name|default:'' }}"
+              >
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="id_due_day">Monthly Rent Due Day</label>
+              <select name="due_day" id="id_due_day" class="form-select">
+                <option value="1" selected>1st of the month</option>
+                <option value="5">5th of the month</option>
+                <option value="15">15th of the month</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="id_lease_start">Lease Start Date</label>
+              <input type="date" name="lease_start" id="id_lease_start" class="form-control js-live-summary" value="{{ property.lease_start|date:'Y-m-d'|default:'' }}">
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="id_lease_end">Lease End Date</label>
+              <input type="date" name="lease_end" id="id_lease_end" class="form-control js-live-summary" value="{{ property.lease_end|date:'Y-m-d'|default:'' }}">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Media & Automations -->
+      <section class="card">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">3. Automation Rules &amp; Media</h2>
+            <p class="card__subtitle">Configure property-level business logic</p>
+          </div>
+        </div>
+        <div class="card__body" style="display: grid; gap: 16px;">
+          <div class="form-field">
+            <label class="form-label" for="id_image">Property Cover Photo</label>
+            <input type="file" name="image" id="id_image" class="form-control" accept="image/*" style="padding-top: 8px;">
+          </div>
+
+          <div class="form-field">
+            <label class="form-label" for="id_description">Property Notes</label>
+            <textarea name="description" id="id_description" class="form-textarea" placeholder="Key amenities, parking stalls, or maintenance instructions...">{{ property.description|default:'' }}</textarea>
+          </div>
+
+          <label class="switch" style="justify-content: space-between; padding: 12px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+            <span>
+              <strong style="display: block;">Enable Automated Rent Reminders &amp; Late Fee Engine</strong>
+              <span style="font-size: 12px; color: var(--text-muted);">Applies portfolio grace period (5 days) and 5% late fee automatically</span>
+            </span>
+            <input type="checkbox" name="auto_rules_enabled" checked>
+            <span class="switch__track"></span>
+          </label>
+        </div>
+        <div class="card__footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+          <a href="{% url 'property:list' %}" class="btn btn--secondary">Cancel</a>
+          <button type="submit" class="btn btn--primary">
+            <span>{% if property or is_edit %}Save Changes{% else %}Create Property{% endif %}</span>
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Live Sticky Summary Card -->
+    <aside class="card sticky-summary" aria-label="Live property calculation summary">
+      <div class="card__header">
+        <div>
+          <h2 class="card__title">Live Property Preview</h2>
+          <p class="card__subtitle">Auto-calculated business projections</p>
+        </div>
+        <span class="badge badge--blue" id="summary-status-badge">Occupied</span>
+      </div>
+      <div class="card__body" style="display: grid; gap: 14px;">
+        <div class="image-preview-box" id="image-preview-box">
+          {% if property.image %}
+          <img src="{{ property.image.url }}" alt="{{ property.name }}">
+          {% else %}
+          <span>Upload a photo to preview cover card</span>
+          {% endif %}
+        </div>
+
+        <div>
+          <h3 id="summary-name" style="font-size: 16px; font-weight: 700; color: var(--slate-900);">
+            {{ property.name|default:"Untitled Property" }}
+          </h3>
+          <p id="summary-address" style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+            {{ property.address|default:"Address not entered yet" }}
+          </p>
+        </div>
+
+        <div style="border-top: 1px solid var(--border-color); padding-top: 10px;">
+          <div class="summary-line">
+            <span>Monthly Rent</span>
+            <strong class="tabular-nums" id="summary-monthly">$0.00</strong>
+          </div>
+          <div class="summary-line">
+            <span>Projected Annual Gross</span>
+            <strong class="tabular-nums" id="summary-annual" style="color: var(--blue-700);">$0.00</strong>
+          </div>
+          <div class="summary-line">
+            <span>Auto Late Fee (5%)</span>
+            <strong class="tabular-nums" id="summary-late-fee">$0.00</strong>
+          </div>
+          <div class="summary-line">
+            <span>Units</span>
+            <strong class="tabular-nums" id="summary-units">1</strong>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script defer src="{% static 'js/properties.js' %}"></script>
+{% endblock %}

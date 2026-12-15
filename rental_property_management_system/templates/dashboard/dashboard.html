@@ -1,0 +1,313 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+{% block nav_dashboard %}is-active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <span>Portfolio</span>
+      <span aria-hidden="true">/</span>
+      <span>Dashboard</span>
+    </nav>
+    <h1 class="page-title">Portfolio Overview</h1>
+    <p class="page-subtitle">Monitor overseen properties, rental cashflow, and automated business rules at a glance.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'dashboard:automations' %}" class="btn btn--secondary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+      </svg>
+      <span>Automation Rules</span>
+    </a>
+    <a href="{% url 'property:create' %}" class="btn btn--primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      <span>Add Property</span>
+    </a>
+  </div>
+</div>
+
+<!-- KPI Summary Strip -->
+<section class="kpi-grid" aria-label="Key portfolio metrics">
+  <article class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Properties Overseen</span>
+      <span class="kpi-card__icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/>
+        </svg>
+      </span>
+    </div>
+    <div class="kpi-card__value tabular-nums js-counter" data-target="{{ total_properties|default:'12' }}">{{ total_properties|default:"12" }}</div>
+    <div class="kpi-card__meta">
+      <span class="trend-up">+2 added</span>
+      <span>across 4 neighborhoods</span>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Occupancy Rate</span>
+      <span class="kpi-card__icon kpi-card__icon--teal" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+          <polyline points="22 4 12 14.01 9 11.01"/>
+        </svg>
+      </span>
+    </div>
+    <div class="kpi-card__value tabular-nums">{{ occupancy_rate|default:"91.7" }}%</div>
+    <div class="kpi-card__meta">
+      <span class="trend-up">22 / 24 units</span>
+      <span>currently leased</span>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Monthly Rent Roll</span>
+      <span class="kpi-card__icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="1" x2="12" y2="23"/>
+          <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+        </svg>
+      </span>
+    </div>
+    <div class="kpi-card__value tabular-nums">${{ monthly_revenue|default:"28,450" }}</div>
+    <div class="kpi-card__meta">
+      <span class="trend-up">94.2% collected</span>
+      <span>for current cycle</span>
+    </div>
+  </article>
+
+  <article class="kpi-card">
+    <div class="kpi-card__top">
+      <span class="kpi-card__label">Automated Actions</span>
+      <span class="kpi-card__icon kpi-card__icon--amber" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
+      </span>
+    </div>
+    <div class="kpi-card__value tabular-nums js-counter" data-target="{{ automated_actions_count|default:'18' }}">{{ automated_actions_count|default:"18" }}</div>
+    <div class="kpi-card__meta">
+      <span class="trend-warn">3 expiring leases</span>
+      <span>flagged automatically</span>
+    </div>
+  </article>
+</section>
+
+<!-- Visual Analytics Row -->
+<section class="dashboard-grid" aria-label="Portfolio analytics">
+  <article class="card">
+    <div class="card__header">
+      <div>
+        <h2 class="card__title">Rent Collection vs. Expected</h2>
+        <p class="card__subtitle">Monthly performance across overseen properties</p>
+      </div>
+      <div class="view-switcher" role="group" aria-label="Chart range">
+        <button type="button" class="view-switcher__btn is-active js-chart-range" data-range="6m">6 Months</button>
+        <button type="button" class="view-switcher__btn js-chart-range" data-range="12m">12 Months</button>
+      </div>
+    </div>
+    <div class="card__body">
+      <div id="revenue-chart" class="chart-canvas" aria-label="Bar chart of expected and collected monthly rent"></div>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card__header">
+      <div>
+        <h2 class="card__title">Unit Status Breakdown</h2>
+        <p class="card__subtitle">Live occupancy &amp; maintenance allocation</p>
+      </div>
+      <a href="{% url 'property:list' %}" class="btn btn--ghost btn--sm">View All</a>
+    </div>
+    <div class="card__body">
+      <div class="occupancy-ring-wrap">
+        <div id="occupancy-donut" data-occupied="22" data-vacant="1" data-maintenance="1" aria-label="Occupancy donut chart"></div>
+        <div class="legend-list">
+          <div class="legend-item">
+            <span class="legend-item__left">
+              <span class="legend-swatch" style="background: var(--blue-600);"></span>
+              <span>Occupied</span>
+            </span>
+            <strong class="tabular-nums">22 units</strong>
+          </div>
+          <div class="legend-item">
+            <span class="legend-item__left">
+              <span class="legend-swatch" style="background: var(--cyan-500);"></span>
+              <span>Vacant / Listed</span>
+            </span>
+            <strong class="tabular-nums">1 unit</strong>
+          </div>
+          <div class="legend-item">
+            <span class="legend-item__left">
+              <span class="legend-swatch" style="background: var(--warning-500);"></span>
+              <span>Maintenance</span>
+            </span>
+            <strong class="tabular-nums">1 unit</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- Operations & Automation Row -->
+<section class="dashboard-grid" aria-label="Operations and automated business logic">
+  <article class="card">
+    <div class="card__header">
+      <div>
+        <h2 class="card__title">Recent Properties &amp; Automated Queue</h2>
+        <p class="card__subtitle">Next scheduled system triggers and property statuses</p>
+      </div>
+      <a href="{% url 'property:list' %}" class="btn btn--soft btn--sm">Manage Properties</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Property</th>
+            <th>Monthly Rent</th>
+            <th>Status</th>
+            <th>Next Automated Action</th>
+            <th style="text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if recent_properties %}
+            {% for prop in recent_properties %}
+            <tr>
+              <td>
+                <a href="{% url 'property:detail' pk=prop.id %}" style="font-weight: 700; color: var(--slate-900);">{{ prop.name }}</a>
+                <div style="font-size: 12px; color: var(--text-muted);">{{ prop.address }}</div>
+              </td>
+              <td class="tabular-nums"><strong>${{ prop.monthly_rent }}</strong></td>
+              <td><span class="badge badge--success">{{ prop.status|default:"Occupied" }}</span></td>
+              <td style="font-size: 12px; color: var(--text-secondary);">Auto rent reminder scheduled</td>
+              <td style="text-align: right;">
+                <a href="{% url 'property:detail' pk=prop.id %}" class="btn btn--ghost btn--sm">Inspect</a>
+              </td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td>
+                <a href="{% url 'property:detail' pk=1 %}" style="font-weight: 700; color: var(--slate-900);">Azure Crest Apartments</a>
+                <div style="font-size: 12px; color: var(--text-muted);">412 Lakeview Blvd, Seattle, WA</div>
+              </td>
+              <td class="tabular-nums"><strong>$4,800</strong></td>
+              <td><span class="badge badge--success">Occupied</span></td>
+              <td style="font-size: 12px; color: var(--text-secondary);">Rent reminder &middot; 3 days prior</td>
+              <td style="text-align: right;">
+                <a href="{% url 'property:detail' pk=1 %}" class="btn btn--ghost btn--sm">Inspect</a>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <a href="{% url 'property:detail' pk=2 %}" style="font-weight: 700; color: var(--slate-900);">Harbor View Loft #4B</a>
+                <div style="font-size: 12px; color: var(--text-muted);">88 Pier Ave, Portland, OR</div>
+              </td>
+              <td class="tabular-nums"><strong>$2,350</strong></td>
+              <td><span class="badge badge--warning">Expiring Soon</span></td>
+              <td style="font-size: 12px; color: var(--text-secondary);">Renewal offer &middot; 24 days left</td>
+              <td style="text-align: right;">
+                <a href="{% url 'property:detail' pk=2 %}" class="btn btn--ghost btn--sm">Inspect</a>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <a href="{% url 'property:detail' pk=3 %}" style="font-weight: 700; color: var(--slate-900);">Oakridge Townhome</a>
+                <div style="font-size: 12px; color: var(--text-muted);">19 Oakridge Ln, Austin, TX</div>
+              </td>
+              <td class="tabular-nums"><strong>$2,900</strong></td>
+              <td><span class="badge badge--blue">Vacant</span></td>
+              <td style="font-size: 12px; color: var(--text-secondary);">Auto-listed on vacancy</td>
+              <td style="text-align: right;">
+                <a href="{% url 'property:detail' pk=3 %}" class="btn btn--ghost btn--sm">Inspect</a>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <a href="{% url 'property:detail' pk=4 %}" style="font-weight: 700; color: var(--slate-900);">Cobalt Commercial Suite</a>
+                <div style="font-size: 12px; color: var(--text-muted);">700 Market St, Denver, CO</div>
+              </td>
+              <td class="tabular-nums"><strong>$5,600</strong></td>
+              <td><span class="badge badge--danger">Payment Overdue</span></td>
+              <td style="font-size: 12px; color: var(--text-secondary);">5% late fee triggers tomorrow</td>
+              <td style="text-align: right;">
+                <a href="{% url 'property:detail' pk=4 %}" class="btn btn--ghost btn--sm">Inspect</a>
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card__header">
+      <div>
+        <h2 class="card__title">Business Logic Automations</h2>
+        <p class="card__subtitle">Toggle portfolio-wide background rules</p>
+      </div>
+      <a href="{% url 'dashboard:automations' %}" class="btn btn--ghost btn--sm">Configure</a>
+    </div>
+    <div class="card__body">
+      <div class="automation-list">
+        <div class="automation-item">
+          <div>
+            <div class="automation-item__title">Auto Rent Reminders</div>
+            <div class="automation-item__desc">Send email &amp; SMS 3 days before due date</div>
+          </div>
+          <label class="switch" aria-label="Toggle Auto Rent Reminders">
+            <input type="checkbox" checked class="js-automation-toggle" data-rule="rent_reminders">
+            <span class="switch__track"></span>
+          </label>
+        </div>
+
+        <div class="automation-item">
+          <div>
+            <div class="automation-item__title">Grace Period &amp; Late Fee</div>
+            <div class="automation-item__desc">Apply 5% fee after 5-day grace period</div>
+          </div>
+          <label class="switch" aria-label="Toggle Late Fee Automation">
+            <input type="checkbox" checked class="js-automation-toggle" data-rule="late_fees">
+            <span class="switch__track"></span>
+          </label>
+        </div>
+
+        <div class="automation-item">
+          <div>
+            <div class="automation-item__title">Lease Renewal Alerts</div>
+            <div class="automation-item__desc">Draft renewal notice 60 days pre-expiry</div>
+          </div>
+          <label class="switch" aria-label="Toggle Lease Renewal Alerts">
+            <input type="checkbox" checked class="js-automation-toggle" data-rule="lease_renewals">
+            <span class="switch__track"></span>
+          </label>
+        </div>
+
+        <div class="automation-item">
+          <div>
+            <div class="automation-item__title">Auto-Vacancy Sync</div>
+            <div class="automation-item__desc">Mark unit Vacant when lease end passes</div>
+          </div>
+          <label class="switch" aria-label="Toggle Auto-Vacancy Sync">
+            <input type="checkbox" checked class="js-automation-toggle" data-rule="vacancy_sync">
+            <span class="switch__track"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </article>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script defer src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

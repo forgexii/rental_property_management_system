@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Properties{% endblock %}
+{% block nav_properties %}is-active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{% url 'dashboard:home' %}">Dashboard</a>
+      <span aria-hidden="true">/</span>
+      <span>Properties</span>
+    </nav>
+    <h1 class="page-title">Overseen Properties</h1>
+    <p class="page-subtitle">Create, inspect, update, and manage every rental unit in your portfolio.</p>
+  </div>
+  <div class="page-actions">
+    <a href="{% url 'property:create' %}" class="btn btn--primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      <span>Add Property</span>
+    </a>
+  </div>
+</div>
+
+<!-- Filter & View Switcher Toolbar -->
+<section class="filter-toolbar" aria-label="Property filters">
+  <div class="filter-toolbar__controls">
+    <div class="filter-search">
+      <label class="sr-only" for="property-search">Search properties</label>
+      <input
+        type="search"
+        id="property-search"
+        class="form-control"
+        placeholder="Search by name, street, or city..."
+      >
+    </div>
+
+    <label class="sr-only" for="filter-type">Filter by type</label>
+    <select id="filter-type" class="form-select" style="width: auto; min-width: 150px;">
+      <option value="all">All Types</option>
+      <option value="apartment">Apartment</option>
+      <option value="house">Single-Family</option>
+      <option value="townhome">Townhome</option>
+      <option value="commercial">Commercial</option>
+    </select>
+
+    <label class="sr-only" for="filter-status">Filter by status</label>
+    <select id="filter-status" class="form-select" style="width: auto; min-width: 150px;">
+      <option value="all">All Statuses</option>
+      <option value="occupied">Occupied</option>
+      <option value="vacant">Vacant</option>
+      <option value="maintenance">Maintenance</option>
+      <option value="overdue">Overdue</option>
+    </select>
+
+    <label class="sr-only" for="sort-properties">Sort properties</label>
+    <select id="sort-properties" class="form-select" style="width: auto; min-width: 170px;">
+      <option value="default">Sort: Featured</option>
+      <option value="rent-desc">Rent: High to Low</option>
+      <option value="rent-asc">Rent: Low to High</option>
+      <option value="name-asc">Name: A to Z</option>
+    </select>
+  </div>
+
+  <div class="view-switcher" role="group" aria-label="Display layout">
+    <button type="button" class="view-switcher__btn is-active js-view-switch" data-view="grid">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+        <rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>
+      </svg>
+      <span>Grid</span>
+    </button>
+    <button type="button" class="view-switcher__btn js-view-switch" data-view="table">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+        <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+      </svg>
+      <span>Table</span>
+    </button>
+  </div>
+</section>
+
+<!-- Results Count -->
+<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; font-size: 13px; color: var(--text-secondary);">
+  <span>Showing <strong id="visible-property-count" class="tabular-nums">0</strong> properties</span>
+  <button type="button" class="btn btn--ghost btn--sm" id="reset-property-filters" style="display: none;">Clear Filters</button>
+</div>
+
+{% if properties is not None and not properties %}
+<!-- Backend Empty State when user has 0 properties -->
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-state__icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/>
+      </svg>
+    </div>
+    <h2 class="empty-state__title">No properties in your portfolio yet</h2>
+    <p class="empty-state__desc">Add your first rental property to start tracking monthly rent, occupancy, and automated lease alerts.</p>
+    <a href="{% url 'property:create' %}" class="btn btn--primary">Add Your First Property</a>
+  </div>
+</div>
+{% else %}
+
+<!-- Grid View -->
+<div class="property-grid" id="property-grid-view">
+  {% if properties %}
+    {% for prop in properties %}
+    <article
+      class="property-card js-property-item"
+      data-name="{{ prop.name|lower }}"
+      data-address="{{ prop.address|lower }}"
+      data-type="{{ prop.property_type|default:'apartment'|lower }}"
+      data-status="{{ prop.status|default:'occupied'|lower }}"
+      data-rent="{{ prop.monthly_rent|default:'0' }}"
+    >
+      <div class="property-card__media">
+        {% if prop.image %}
+        <img src="{{ prop.image.url }}" alt="{{ prop.name }}">
+        {% endif %}
+        <div class="property-card__media-overlay">
+          <span class="property-card__type">{{ prop.get_property_type_display|default:prop.property_type|default:"Apartment" }}</span>
+          <span class="badge {% if prop.status == 'vacant' %}badge--blue{% elif prop.status == 'maintenance' %}badge--warning{% elif prop.status == 'overdue' %}badge--danger{% else %}badge--success{% endif %}">
+            {{ prop.get_status_display|default:prop.status|default:"Occupied" }}
+          </span>
+        </div>
+      </div>
+
+      <div class="property-card__body">
+        <div>
+          <h2 class="property-card__title">
+            <a href="{% url 'property:detail' pk=prop.id %}" style="color: inherit;">{{ prop.name }}</a>
+          </h2>
+          <p class="property-card__address">{{ prop.address }}</p>
+        </div>
+
+        <div class="property-card__stats">
+          <div>
+            <div class="stat-mini__label">Monthly Rent</div>
+            <div class="stat-mini__value tabular-nums">${{ prop.monthly_rent }}</div>
+          </div>
+          <div>
+            <div class="stat-mini__label">Units</div>
+            <div class="stat-mini__value tabular-nums">{{ prop.units|default:"1" }}</div>
+          </div>
+          <div>
+            <div class="stat-mini__label">Auto-Rules</div>
+            <div class="stat-mini__value" style="color: var(--blue-700);">Active</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="property-card__footer">
+        <a href="{% url 'property:detail' pk=prop.id %}" class="btn btn--soft btn--sm">View</a>
+        <div style="display: flex; gap: 6px;">
+          <a href="{% url 'property:edit' pk=prop.id %}" class="btn btn--secondary btn--sm">Edit</a>
+          <button
+            type="button"
+            class="btn btn--danger-outline btn--sm js-open-delete-modal"
+            data-delete-url="{% url 'property:delete' pk=prop.id %}"
+            data-property-name="{{ prop.name }}"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  {% else %}
+    <!-- Sample Cards for Frontend Preview -->
+    <article class="property-card js-property-item" data-name="azure crest apartments" data-address="412 lakeview blvd, seattle, wa" data-type="apartment" data-status="occupied" data-rent="4800">
+      <div class="property-card__media" style="background: linear-gradient(135deg, #1e3a8a, #3b82f6);">
+        <div class="property-card__media-overlay">
+          <span class="property-card__type">Apartment</span>
+          <span class="badge badge--success">Occupied</span>
+        </div>
+      </div>
+      <div class="property-card__body">
+        <div>
+          <h2 class="property-card__title"><a href="{% url 'property:detail' pk=1 %}" style="color: inherit;">Azure Crest Apartments</a></h2>
+          <p class="property-card__address">412 Lakeview Blvd, Seattle, WA</p>
+        </div>
+        <div class="property-card__stats">
+          <div><div class="stat-mini__label">Monthly Rent</div><div class="stat-mini__value tabular-nums">$4,800</div></div>
+          <div><div class="stat-mini__label">Units</div><div class="stat-mini__value tabular-nums">4</div></div>
+          <div><div class="stat-mini__label">Auto-Rules</div><div class="stat-mini__value" style="color: var(--blue-700);">Active</div></div>
+        </div>
+      </div>
+      <div class="property-card__footer">
+        <a href="{% url 'property:detail' pk=1 %}" class="btn btn--soft btn--sm">View</a>
+        <div style="display: flex; gap: 6px;">
+          <a href="{% url 'property:edit' pk=1 %}" class="btn btn--secondary btn--sm">Edit</a>
+          <button type="button" class="btn btn--danger-outline btn--sm js-open-delete-modal" data-delete-url="{% url 'property:delete' pk=1 %}" data-property-name="Azure Crest Apartments">Delete</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="property-card js-property-item" data-name="harbor view loft #4b" data-address="88 pier ave, portland, or" data-type="apartment" data-status="occupied" data-rent="2350">
+      <div class="property-card__media" style="background: linear-gradient(135deg, #0f214a, #0284c7);">
+        <div class="property-card__media-overlay">
+          <span class="property-card__type">Apartment</span>
+          <span class="badge badge--warning">Expiring Soon</span>
+        </div>
+      </div>
+      <div class="property-card__body">
+        <div>
+          <h2 class="property-card__title"><a href="{% url 'property:detail' pk=2 %}" style="color: inherit;">Harbor View Loft #4B</a></h2>
+          <p class="property-card__address">88 Pier Ave, Portland, OR</p>
+        </div>
+        <div class="property-card__stats">
+          <div><div class="stat-mini__label">Monthly Rent</div><div class="stat-mini__value tabular-nums">$2,350</div></div>
+          <div><div class="stat-mini__label">Units</div><div class="stat-mini__value tabular-nums">1</div></div>
+          <div><div class="stat-mini__label">Auto-Rules</div><div class="stat-mini__value" style="color: var(--blue-700);">Renewal</div></div>
+        </div>
+      </div>
+      <div class="property-card__footer">
+        <a href="{% url 'property:detail' pk=2 %}" class="btn btn--soft btn--sm">View</a>
+        <div style="display: flex; gap: 6px;">
+          <a href="{% url 'property:edit' pk=2 %}" class="btn btn--secondary btn--sm">Edit</a>
+          <button type="button" class="btn btn--danger-outline btn--sm js-open-delete-modal" data-delete-url="{% url 'property:delete' pk=2 %}" data-property-name="Harbor View Loft #4B">Delete</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="property-card js-property-item" data-name="oakridge townhome" data-address="19 oakridge ln, austin, tx" data-type="townhome" data-status="vacant" data-rent="2900">
+      <div class="property-card__media" style="background: linear-gradient(135deg, #1d4ed8, #0ea5e9);">
+        <div class="property-card__media-overlay">
+          <span class="property-card__type">Townhome</span>
+          <span class="badge badge--blue">Vacant</span>
+        </div>
+      </div>
+      <div class="property-card__body">
+        <div>
+          <h2 class="property-card__title"><a href="{% url 'property:detail' pk=3 %}" style="color: inherit;">Oakridge Townhome</a></h2>
+          <p class="property-card__address">19 Oakridge Ln, Austin, TX</p>
+        </div>
+        <div class="property-card__stats">
+          <div><div class="stat-mini__label">Monthly Rent</div><div class="stat-mini__value tabular-nums">$2,900</div></div>
+          <div><div class="stat-mini__label">Units</div><div class="stat-mini__value tabular-nums">1</div></div>
+          <div><div class="stat-mini__label">Auto-Rules</div><div class="stat-mini__value" style="color: var(--blue-700);">Listed</div></div>
+        </div>
+      </div>
+      <div class="property-card__footer">
+        <a href="{% url 'property:detail' pk=3 %}" class="btn btn--soft btn--sm">View</a>
+        <div style="display: flex; gap: 6px;">
+          <a href="{% url 'property:edit' pk=3 %}" class="btn btn--secondary btn--sm">Edit</a>
+          <button type="button" class="btn btn--danger-outline btn--sm js-open-delete-modal" data-delete-url="{% url 'property:delete' pk=3 %}" data-property-name="Oakridge Townhome">Delete</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="property-card js-property-item" data-name="cobalt commercial suite" data-address="700 market st, denver, co" data-type="commercial" data-status="overdue" data-rent="5600">
+      <div class="property-card__media" style="background: linear-gradient(135deg, #0c1938, #1d4ed8);">
+        <div class="property-card__media-overlay">
+          <span class="property-card__type">Commercial</span>
+          <span class="badge badge--danger">Overdue</span>
+        </div>
+      </div>
+      <div class="property-card__body">
+        <div>
+          <h2 class="property-card__title"><a href="{% url 'property:detail' pk=4 %}" style="color: inherit;">Cobalt Commercial Suite</a></h2>
+          <p class="property-card__address">700 Market St, Denver, CO</p>
+        </div>
+        <div class="property-card__stats">
+          <div><div class="stat-mini__label">Monthly Rent</div><div class="stat-mini__value tabular-nums">$5,600</div></div>
+          <div><div class="stat-mini__label">Units</div><div class="stat-mini__value tabular-nums">2</div></div>
+          <div><div class="stat-mini__label">Auto-Rules</div><div class="stat-mini__value" style="color: var(--danger-600);">Late Fee</div></div>
+        </div>
+      </div>
+      <div class="property-card__footer">
+        <a href="{% url 'property:detail' pk=4 %}" class="btn btn--soft btn--sm">View</a>
+        <div style="display: flex; gap: 6px;">
+          <a href="{% url 'property:edit' pk=4 %}" class="btn btn--secondary btn--sm">Edit</a>
+          <button type="button" class="btn btn--danger-outline btn--sm js-open-delete-modal" data-delete-url="{% url 'property:delete' pk=4 %}" data-property-name="Cobalt Commercial Suite">Delete</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="property-card js-property-item" data-name="sapphire ridge residence" data-address="255 pinecrest rd, raleigh, nc" data-type="house" data-status="maintenance" data-rent="3150">
+      <div class="property-card__media" style="background: linear-gradient(135deg, #162b5c, #0d9488);">
+        <div class="property-card__media-overlay">
+          <span class="property-card__type">Single-Family</span>
+          <span class="badge badge--warning">Maintenance</span>
+        </div>
+      </div>
+      <div class="property-card__body">
+        <div>
+          <h2 class="property-card__title"><a href="{% url 'property:detail' pk=5 %}" style="color: inherit;">Sapphire Ridge Residence</a></h2>
+          <p class="property-card__address">255 Pinecrest Rd, Raleigh, NC</p>
+        </div>
+        <div class="property-card__stats">
+          <div><div class="stat-mini__label">Monthly Rent</div><div class="stat-mini__value tabular-nums">$3,150</div></div>
+          <div><div class="stat-mini__label">Units</div><div class="stat-mini__value tabular-nums">1</div></div>
+          <div><div class="stat-mini__label">Auto-Rules</div><div class="stat-mini__value" style="color: var(--blue-700);">Hold</div></div>
+        </div>
+      </div>
+      <div class="property-card__footer">
+        <a href="{% url 'property:detail' pk=5 %}" class="btn btn--soft btn--sm">View</a>
+        <div style="display: flex; gap: 6px;">
+          <a href="{% url 'property:edit' pk=5 %}" class="btn btn--secondary btn--sm">Edit</a>
+          <button type="button" class="btn btn--danger-outline btn--sm js-open-delete-modal" data-delete-url="{% url 'property:delete' pk=5 %}" data-property-name="Sapphire Ridge Residence">Delete</button>
+        </div>
+      </div>
+    </article>
+
+    <article class="property-card js-property-item" data-name="marina bay duplex" data-address="140 bayside dr, tampa, fl" data-type="house" data-status="occupied" data-rent="3700">
+      <div class="property-card__media" style="background: linear-gradient(135deg, #1e3a8a, #2563eb);">
+        <div class="property-card__media-overlay">
+          <span class="property-card__type">Single-Family</span>
+          <span class="badge badge--success">Occupied</span>
+        </div>
+      </div>
+      <div class="property-card__body">
+        <div>
+          <h2 class="property-card__title"><a href="{% url 'property:detail' pk=6 %}" style="color: inherit;">Marina Bay Duplex</a></h2>
+          <p class="property-card__address">140 Bayside Dr, Tampa, FL</p>
+        </div>
+        <div class="property-card__stats">
+          <div><div class="stat-mini__label">Monthly Rent</div><div class="stat-mini__value tabular-nums">$3,700</div></div>
+          <div><div class="stat-mini__label">Units</div><div class="stat-mini__value tabular-nums">2</div></div>
+          <div><div class="stat-mini__label">Auto-Rules</div><div class="stat-mini__value" style="color: var(--blue-700);">Active</div></div>
+        </div>
+      </div>
+      <div class="property-card__footer">
+        <a href="{% url 'property:detail' pk=6 %}" class="btn btn--soft btn--sm">View</a>
+        <div style="display: flex; gap: 6px;">
+          <a href="{% url 'property:edit' pk=6 %}" class="btn btn--secondary btn--sm">Edit</a>
+          <button type="button" class="btn btn--danger-outline btn--sm js-open-delete-modal" data-delete-url="{% url 'property:delete' pk=6 %}" data-property-name="Marina Bay Duplex">Delete</button>
+        </div>
+      </div>
+    </article>
+  {% endif %}
+</div>
+
+<!-- Table View (toggled via JS) -->
+<div class="card" id="property-table-view" hidden>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>Type</th>
+          <th>Monthly Rent</th>
+          <th>Units</th>
+          <th>Status</th>
+          <th style="text-align: right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="property-table-body">
+        <!-- Populated dynamically from the visible cards so both views stay 100% synchronized -->
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Client-side Filter Empty State -->
+<div class="card" id="filter-empty-state" hidden>
+  <div class="empty-state">
+    <div class="empty-state__icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+      </svg>
+    </div>
+    <h2 class="empty-state__title">No properties match your filters</h2>
+    <p class="empty-state__desc">Try clearing a filter or adjusting your search query.</p>
+    <button type="button" class="btn btn--secondary" id="empty-reset-btn">Reset All Filters</button>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script defer src="{% static 'js/properties.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ property.name|default:"Azure Crest Apartments" }}{% endblock %}
+{% block nav_properties %}is-active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{% url 'dashboard:home' %}">Dashboard</a>
+      <span aria-hidden="true">/</span>
+      <a href="{% url 'property:list' %}">Properties</a>
+      <span aria-hidden="true">/</span>
+      <span>{{ property.name|default:"Azure Crest Apartments" }}</span>
+    </nav>
+  </div>
+</div>
+
+<section class="detail-hero">
+  <div>
+    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+      <span class="property-card__type" style="background: rgba(255,255,255,0.16);">
+        {{ property.get_property_type_display|default:"Apartment" }}
+      </span>
+      <span class="badge badge--success">
+        {{ property.get_status_display|default:"Occupied" }}
+      </span>
+    </div>
+    <h1 style="font-size: var(--text-3xl); font-weight: 800; letter-spacing: -0.02em;">
+      {{ property.name|default:"Azure Crest Apartments" }}
+    </h1>
+    <div class="detail-hero__meta">
+      <span>{{ property.address|default:"412 Lakeview Blvd, Seattle, WA 98109" }}</span>
+      <span>&middot;</span>
+      <span class="tabular-nums">{{ property.units|default:"4" }} Units</span>
+      <span>&middot;</span>
+      <span class="tabular-nums">${{ property.monthly_rent|default:"4,800" }} / mo</span>
+    </div>
+  </div>
+
+  <div class="page-actions">
+    <a href="{% url 'property:edit' pk=property.id|default:property_id|default:1 %}" class="btn btn--secondary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+      </svg>
+      <span>Edit Property</span>
+    </a>
+    <button
+      type="button"
+      class="btn btn--danger js-open-delete-modal"
+      data-delete-url="{% url 'property:delete' pk=property.id|default:property_id|default:1 %}"
+      data-property-name="{{ property.name|default:'Azure Crest Apartments' }}"
+    >
+      <span>Delete</span>
+    </button>
+  </div>
+</section>
+
+<div class="detail-layout">
+  <div>
+    <!-- Accessible Tabs -->
+    <div class="tabs" role="tablist" aria-label="Property sections">
+      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab-target="tab-overview">Overview &amp; Financials</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="tab-lease">Lease &amp; Tenant</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab-target="tab-automation">Property Automation</button>
+    </div>
+
+    <div id="tab-overview" class="tab-panel is-active" role="tabpanel">
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title">Property Specifications</h2>
+        </div>
+        <div class="card__body">
+          <div class="form-grid">
+            <div>
+              <div class="stat-mini__label">Property Type</div>
+              <div class="stat-mini__value">{{ property.get_property_type_display|default:"Multi-Unit Apartment" }}</div>
+            </div>
+            <div>
+              <div class="stat-mini__label">Total Size</div>
+              <div class="stat-mini__value tabular-nums">{{ property.square_feet|default:"3,450" }} sq ft</div>
+            </div>
+            <div>
+              <div class="stat-mini__label">Monthly Rent</div>
+              <div class="stat-mini__value tabular-nums">${{ property.monthly_rent|default:"4,800.00" }}</div>
+            </div>
+            <div>
+              <div class="stat-mini__label">Security Deposit</div>
+              <div class="stat-mini__value tabular-nums">${{ property.security_deposit|default:"4,800.00" }}</div>
+            </div>
+          </div>
+          <hr style="border: none; border-top: 1px solid var(--border-color); margin: 18px 0;">
+          <h3 style="font-size: 14px; font-weight: 700; margin-bottom: 6px;">Manager Notes</h3>
+          <p style="color: var(--text-secondary);">
+            {{ property.description|default:"Modern lakefront 4-unit building with updated HVAC, reserved parking bays, and automated ACH rent collection enabled." }}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-lease" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title">Active Lease Summary</h2>
+          <span class="badge badge--blue">Auto-Tracked</span>
+        </div>
+        <div class="card__body">
+          <div class="summary-line">
+            <span>Primary Tenant</span>
+            <strong>{{ property.tenant_name|default:"Jordan & Elena Carter" }}</strong>
+          </div>
+          <div class="summary-line">
+            <span>Lease Start Date</span>
+            <strong class="tabular-nums">{{ property.lease_start|default:"2026-01-01" }}</strong>
+          </div>
+          <div class="summary-line">
+            <span>Lease End Date</span>
+            <strong class="tabular-nums">{{ property.lease_end|default:"2026-12-31" }}</strong>
+          </div>
+          <div class="summary-line">
+            <span>Rent Due Day</span>
+            <strong>1st of every month</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-automation" class="tab-panel" role="tabpanel">
+      <div class="card">
+        <div class="card__header">
+          <h2 class="card__title">Per-Property Business Logic</h2>
+        </div>
+        <div class="card__body">
+          <div class="automation-list">
+            <div class="automation-item">
+              <div>
+                <div class="automation-item__title">Auto Rent Reminders</div>
+                <div class="automation-item__desc">Send reminder 3 days prior to monthly due date</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" checked class="js-automation-toggle" data-rule="prop_reminder">
+                <span class="switch__track"></span>
+              </label>
+            </div>
+            <div class="automation-item">
+              <div>
+                <div class="automation-item__title">Automatic Late Fee (5%)</div>
+                <div class="automation-item__desc">Adds $240.00 after 5-day grace period</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" checked class="js-automation-toggle" data-rule="prop_late_fee">
+                <span class="switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column Summary -->
+  <aside class="card sticky-summary">
+    <div class="card__header">
+      <h2 class="card__title">Automated Financial Yield</h2>
+    </div>
+    <div class="card__body">
+      <div class="summary-line">
+        <span>Monthly Rent</span>
+        <strong class="tabular-nums">${{ property.monthly_rent|default:"4,800.00" }}</strong>
+      </div>
+      <div class="summary-line">
+        <span>Projected Annual Gross</span>
+        <strong class="tabular-nums" style="color: var(--blue-700);">$57,600.00</strong>
+      </div>
+      <div class="summary-line">
+        <span>Configured Late Fee (5%)</span>
+        <strong class="tabular-nums">$240.00</strong>
+      </div>
+      <div class="summary-line">
+        <span>Payment Status</span>
+        <span class="badge badge--success">Current</span>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script defer src="{% static 'js/properties.js' %}"></script>
+{% endblock %}

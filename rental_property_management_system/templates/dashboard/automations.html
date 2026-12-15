@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Business Automations{% endblock %}
+{% block nav_automations %}is-active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{% url 'dashboard:home' %}">Dashboard</a>
+      <span aria-hidden="true">/</span>
+      <span>Automations</span>
+    </nav>
+    <h1 class="page-title">Automated Business Logic</h1>
+    <p class="page-subtitle">Define how BlueKey automatically handles rent reminders, late fees, lease expirations, and property statuses.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn--primary" id="save-automation-rules">
+      <span>Save Rule Configuration</span>
+    </button>
+  </div>
+</div>
+
+<div class="form-split">
+  <!-- Rule Builder Cards -->
+  <div style="display: grid; gap: 18px;">
+    <article class="card">
+      <div class="card__header">
+        <div>
+          <h2 class="card__title">1. Rent Billing &amp; Late Fee Engine</h2>
+          <p class="card__subtitle">Automatically calculates penalties and dispatches tenant notices</p>
+        </div>
+        <label class="switch" aria-label="Enable Rent Billing Automation">
+          <input type="checkbox" checked class="js-automation-toggle" data-rule="late_fees">
+          <span class="switch__track"></span>
+        </label>
+      </div>
+      <div class="card__body">
+        <div class="form-grid form-grid--3">
+          <div class="form-field">
+            <label class="form-label" for="rule-reminder-days">Reminder Lead Days</label>
+            <input type="number" id="rule-reminder-days" class="form-control js-sim-input" value="3" min="0" max="15">
+            <span class="form-hint">Days before rent due date</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="rule-grace-days">Grace Period (Days)</label>
+            <input type="number" id="rule-grace-days" class="form-control js-sim-input" value="5" min="0" max="30">
+            <span class="form-hint">Penalty-free days after due date</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="rule-late-pct">Late Fee Rate (%)</label>
+            <input type="number" id="rule-late-pct" class="form-control js-sim-input" value="5" min="0" max="25" step="0.5">
+            <span class="form-hint">Applied to overdue monthly rent</span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__header">
+        <div>
+          <h2 class="card__title">2. Lease Lifecycle &amp; Status Sync</h2>
+          <p class="card__subtitle">Keep property occupancy and renewal pipelines synchronized</p>
+        </div>
+        <label class="switch" aria-label="Enable Lease Lifecycle Automation">
+          <input type="checkbox" checked class="js-automation-toggle" data-rule="lease_renewals">
+          <span class="switch__track"></span>
+        </label>
+      </div>
+      <div class="card__body">
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="form-label" for="rule-renewal-window">Renewal Alert Window (Days)</label>
+            <select id="rule-renewal-window" class="form-select">
+              <option value="30">30 days before expiration</option>
+              <option value="60" selected>60 days before expiration</option>
+              <option value="90">90 days before expiration</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="rule-expiry-action">On Lease Expiration</label>
+            <select id="rule-expiry-action" class="form-select">
+              <option value="vacant" selected>Auto-update property status to Vacant</option>
+              <option value="month_to_month">Convert to Month-to-Month</option>
+              <option value="notify_only">Notify manager only</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__header">
+        <div>
+          <h2 class="card__title">Recent Automation Execution Log</h2>
+          <p class="card__subtitle">Audit trail of business rules evaluated by the system</p>
+        </div>
+        <span class="badge badge--blue">Live Engine</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Rule Executed</th>
+              <th>Property</th>
+              <th>Outcome</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Rent Reminder</strong></td>
+              <td>Azure Crest Apartments</td>
+              <td><span class="badge badge--success">Notice Dispatched</span></td>
+              <td style="color: var(--text-muted); font-size: 12px;">Today, 08:00 AM</td>
+            </tr>
+            <tr>
+              <td><strong>Lease Expiry Check</strong></td>
+              <td>Harbor View Loft #4B</td>
+              <td><span class="badge badge--warning">Flagged (24 days left)</span></td>
+              <td style="color: var(--text-muted); font-size: 12px;">Today, 06:00 AM</td>
+            </tr>
+            <tr>
+              <td><strong>Late Fee Assessment</strong></td>
+              <td>Cobalt Commercial Suite</td>
+              <td><span class="badge badge--danger">Queued (+$280.00)</span></td>
+              <td style="color: var(--text-muted); font-size: 12px;">Yesterday, 09:00 AM</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </div>
+
+  <!-- Interactive Rule Simulator -->
+  <aside class="card sticky-summary" aria-label="Rule impact simulator">
+    <div class="card__header">
+      <div>
+        <h2 class="card__title">Business Rule Simulator</h2>
+        <p class="card__subtitle">Preview exact fee &amp; status behavior before saving</p>
+      </div>
+    </div>
+    <div class="card__body" style="display: grid; gap: 16px;">
+      <div class="form-field">
+        <label class="form-label" for="sim-rent">Sample Monthly Rent ($)</label>
+        <div class="input-group input-group--prefix">
+          <span class="input-group__prefix">$</span>
+          <input type="number" id="sim-rent" class="form-control js-sim-input" value="2400" min="100" step="50">
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label class="form-label" for="sim-days-late">Days Past Due Date</label>
+        <input type="number" id="sim-days-late" class="form-control js-sim-input" value="7" min="0" max="60">
+      </div>
+
+      <div style="padding: 16px; border-radius: var(--radius-md); background: var(--blue-50); border: 1px solid var(--blue-200);">
+        <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--blue-800); margin-bottom: 10px;">
+          Simulated System Output
+        </div>
+        <div class="summary-line">
+          <span>Triggered Action</span>
+          <strong id="sim-action" style="color: var(--blue-700);">Late Fee Applied</strong>
+        </div>
+        <div class="summary-line">
+          <span>Calculated Late Fee</span>
+          <strong class="tabular-nums" id="sim-fee">$120.00</strong>
+        </div>
+        <div class="summary-line">
+          <span>Total Amount Due</span>
+          <strong class="tabular-nums" id="sim-total" style="font-size: 16px; color: var(--slate-900);">$2,520.00</strong>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script defer src="{% static 'js/dashboard.js' %}"></script>
+{% endblock %}

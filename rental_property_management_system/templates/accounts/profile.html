@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Account Settings{% endblock %}
+{% block nav_profile %}is-active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{% url 'dashboard:home' %}">Dashboard</a>
+      <span aria-hidden="true">/</span>
+      <span>Account Settings</span>
+    </nav>
+    <h1 class="page-title">Account &amp; Manager Profile</h1>
+    <p class="page-subtitle">Update your contact details, default currency, and automated alert preferences.</p>
+  </div>
+</div>
+
+<div class="form-split">
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <h2 class="card__title">Personal Information</h2>
+        <p class="card__subtitle">Used across owner statements and tenant notifications</p>
+      </div>
+    </div>
+    <form method="post" action="" class="js-validate-form" novalidate>
+      {% csrf_token %}
+      <div class="card__body">
+        <div class="form-grid">
+          <div class="form-field">
+            <label class="form-label" for="profile-first-name">First Name <span class="required">*</span></label>
+            <input type="text" id="profile-first-name" name="first_name" class="form-control" value="{{ user.first_name|default:'Alex' }}" required>
+            <span class="form-error">First name is required.</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="profile-last-name">Last Name <span class="required">*</span></label>
+            <input type="text" id="profile-last-name" name="last_name" class="form-control" value="{{ user.last_name|default:'Morgan' }}" required>
+            <span class="form-error">Last name is required.</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="profile-email">Email Address <span class="required">*</span></label>
+            <input type="email" id="profile-email" name="email" class="form-control" value="{{ user.email|default:'alex.morgan@bluekey.io' }}" required>
+            <span class="form-error">Valid email is required.</span>
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="profile-phone">Phone Number</label>
+            <input type="tel" id="profile-phone" name="phone" class="form-control" placeholder="+1 (555) 234-8910">
+          </div>
+          <div class="form-field form-field--full">
+            <label class="form-label" for="profile-company">Management Company / Portfolio Name</label>
+            <input type="text" id="profile-company" name="company_name" class="form-control" value="BlueKey Residential Holdings">
+          </div>
+        </div>
+      </div>
+      <div class="card__footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="reset" class="btn btn--secondary">Reset</button>
+        <button type="submit" class="btn btn--primary">Save Profile</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card__header">
+      <div>
+        <h2 class="card__title">Notification Preferences</h2>
+        <p class="card__subtitle">Choose how the automation engine updates you</p>
+      </div>
+    </div>
+    <div class="card__body" style="display: grid; gap: 16px;">
+      <label class="switch" style="justify-content: space-between; width: 100%;">
+        <span>
+          <strong style="display: block; color: var(--slate-900);">Daily Rent Digest</strong>
+          <span style="font-size: 12px; color: var(--text-muted);">Morning summary of received &amp; overdue rent</span>
+        </span>
+        <input type="checkbox" checked class="js-pref-toggle" data-pref="daily_digest">
+        <span class="switch__track"></span>
+      </label>
+
+      <label class="switch" style="justify-content: space-between; width: 100%;">
+        <span>
+          <strong style="display: block; color: var(--slate-900);">Lease Expiry Alerts</strong>
+          <span style="font-size: 12px; color: var(--text-muted);">Notify 60 &amp; 30 days before lease end</span>
+        </span>
+        <input type="checkbox" checked class="js-pref-toggle" data-pref="lease_alerts">
+        <span class="switch__track"></span>
+      </label>
+
+      <label class="switch" style="justify-content: space-between; width: 100%;">
+        <span>
+          <strong style="display: block; color: var(--slate-900);">Late Fee Triggered</strong>
+          <span style="font-size: 12px; color: var(--text-muted);">Alert whenever an overdue penalty applies</span>
+        </span>
+        <input type="checkbox" checked class="js-pref-toggle" data-pref="late_fee_alerts">
+        <span class="switch__track"></span>
+      </label>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Delete {{ property.name|default:"Property" }}{% endblock %}
+{% block nav_properties %}is-active{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{% url 'dashboard:home' %}">Dashboard</a>
+      <span aria-hidden="true">/</span>
+      <a href="{% url 'property:list' %}">Properties</a>
+      <span aria-hidden="true">/</span>
+      <span>Confirm Deletion</span>
+    </nav>
+    <h1 class="page-title">Confirm Property Removal</h1>
+  </div>
+</div>
+
+<div class="card" style="max-width: 580px;">
+  <div class="card__header">
+    <div>
+      <h2 class="card__title" style="color: var(--danger-700);">Permanent Action Required</h2>
+      <p class="card__subtitle">Please review before deleting this overseen property</p>
+    </div>
+  </div>
+  <div class="card__body" style="display: grid; gap: 16px;">
+    <div class="alert alert--danger">
+      <span>
+        You are about to permanently delete <strong>{{ property.name|default:"this property" }}</strong>
+        {% if property.address %}({{ property.address }}){% endif %}.
+        All associated rent schedules and automated alerts for this record will stop.
+      </span>
+    </div>
+  </div>
+  <form method="post" action="">
+    {% csrf_token %}
+    <div class="card__footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+      <a href="{% url 'property:list' %}" class="btn btn--secondary">Keep Property</a>
+      <button type="submit" class="btn btn--danger">Delete Permanently</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
